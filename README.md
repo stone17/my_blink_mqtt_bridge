@@ -30,17 +30,14 @@ cd blink-bridge
 Create a `docker-compose.yaml` file:
 
 ```yaml
-version: '3.8'
 services:
   blink-bridge:
-    image: blink-bridge:latest
     build: .
     container_name: blink-bridge
     restart: unless-stopped
     network_mode: host  # Recommended for local MQTT discovery
     volumes:
       - ./config:/config
-      - ./app/images:/app/images
     environment:
       - MQTT_BROKER=192.168.0.100  # Replace with your Broker IP
       - MQTT_PORT=1883
