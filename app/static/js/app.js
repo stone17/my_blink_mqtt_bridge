@@ -245,12 +245,15 @@ class BlinkBridgeApp {
             titleWrap.appendChild(nameEl);
             titleWrap.appendChild(infoBtn);
 
-            const badge = document.createElement("span");
-            badge.className = cam.online ? "badge text-bg-light border text-dark" : "badge text-bg-dark";
-            badge.textContent = cam.online ? `${cam.temperature}°C` : "OFFLINE";
-
             header.appendChild(titleWrap);
-            header.appendChild(badge);
+
+            const hasTemperature = typeof cam.temperature === "number" && Number.isFinite(cam.temperature);
+            if (!cam.online || hasTemperature) {
+                const badge = document.createElement("span");
+                badge.className = cam.online ? "badge text-bg-light border text-dark" : "badge text-bg-dark";
+                badge.textContent = cam.online ? `${cam.temperature}°C` : "OFFLINE";
+                header.appendChild(badge);
+            }
 
             const body = document.createElement("div");
             body.className = "card-body p-2 d-flex flex-column justify-content-between";

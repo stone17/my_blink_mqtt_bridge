@@ -211,7 +211,9 @@ class MqttService:
             self.client.publish("blink/status", "online", retain=True)
 
             for cam in status_data.get("cameras", []):
-                clean_name = cam.get("slug") or sanitize_camera_name(str(cam.get("name", "unknown")))
-                self.client.publish(f"blink/sensor/{clean_name}/temp", cam.get("temperature", 0))
+                temp = cam.get("temperature")
+                if temp is not None:
+                    clean_name = cam.get("slug") or sanitize_camera_name(str(cam.get("name", "unknown")))
+                    self.client.publish(f"blink/sensor/{clean_name}/temp", temp)
         except Exception as exc:
             self._report_error(f"Failed publishing MQTT state: {exc}")

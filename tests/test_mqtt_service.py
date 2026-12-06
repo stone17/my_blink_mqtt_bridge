@@ -58,12 +58,20 @@ async def test_mqtt_connect_discovery_publish_and_commands():
     assert "homeassistant/alarm_control_panel/blink_hub/config" in published_topics
     assert "homeassistant/switch/blink_hub_switch/config" in published_topics
 
-    # Publish state
+    # Publish state (cameras without temperature sensor omit sensor topic)
     svc.publish_state(
-        {"armed": True, "cameras": [{"name": "Front Door", "slug": "front_door", "temperature": 19.5}]}
+        {
+            "armed": True,
+            "cameras": [
+                {"name": "Front Door", "slug": "front_door", "temperature": 19.5},
+                {"name": "Entrance", "slug": "entrance", "temperature": None},
+            ],
+        }
     )
     first_client.publish.assert_any_call("blink/state", "armed_away", retain=True)
     first_client.publish.assert_any_call("blink/sensor/front_door/temp", 19.5)
+    published_after_state = [c.args[0] for c in first_client.publish.call_args_list]
+    assert "blink/sensor/entrance/temp" not in published_after_state
 
     # Dispatch incoming MQTT messages
     svc._on_message(first_client, None, SimpleNamespace(topic="blink/command", payload=b"ARM_AWAY"))

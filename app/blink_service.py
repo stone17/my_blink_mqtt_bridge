@@ -216,6 +216,27 @@ class BlinkService:
             except Exception as exc:
                 _LOGGER.error("Error downloading thumbnail for %s: %s", name, exc)
 
+    @staticmethod
+    def _extract_temperature_celsius(dev: dict[str, Any], cam_obj: Any | None) -> float | int | None:
+        """Returns camera temperature in Celsius, or None if the device lacks a temperature sensor."""
+        attrs = getattr(cam_obj, "attributes", None) if cam_obj else None
+        if isinstance(attrs, dict):
+            if "temperature_c" in attrs:
+                temp_c = attrs.get("temperature_c")
+                if isinstance(temp_c, (int, float)) and not isinstance(temp_c, bool):
+                    return temp_c
+                return None
+            raw_attr_temp = attrs.get("temperature")
+            if isinstance(raw_attr_temp, (int, float)) and not isinstance(raw_attr_temp, bool):
+                return raw_attr_temp
+
+        signals = dev.get("signals")
+        raw_signal_temp = signals.get("temp") if isinstance(signals, dict) else None
+        if isinstance(raw_signal_temp, (int, float)) and not isinstance(raw_signal_temp, bool):
+            return round((raw_signal_temp - 32) * 5.0 / 9.0, 1)
+
+        return None
+
     async def get_status(self) -> dict[str, Any]:
         if not self.blink:
             return {"armed": False, "status_str": "Disconnected", "cameras": [], "raw_json": "{}"}
@@ -245,8 +266,7 @@ class BlinkService:
             online = dev.get("status") != "offline" if "status" in dev else True
 
             cam_obj = self._find_camera_object(cam_id)
-            attrs = getattr(cam_obj, "attributes", None) if cam_obj else None
-            temp = attrs.get("temperature", 0) if isinstance(attrs, dict) else 0
+            temp = self._extract_temperature_celsius(dev, cam_obj)
 
             cameras.append(
                 {

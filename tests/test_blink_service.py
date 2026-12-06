@@ -91,7 +91,7 @@ async def test_blink_status_thumbnails_arm_and_snap_by_name_or_id(tmp_path: Path
     cam_obj = MagicMock()
     cam_obj.camera_id = 101
     cam_obj.name = "Front Door"
-    cam_obj.attributes = {"temperature": 22}
+    cam_obj.attributes = {"temperature": 71.6, "temperature_c": 22.0}
     cam_obj.snap_picture = AsyncMock()
 
     sync_mod = MagicMock()
@@ -107,7 +107,14 @@ async def test_blink_status_thumbnails_arm_and_snap_by_name_or_id(tmp_path: Path
         "networks": [{"id": 1, "armed": True}],
         "cameras": [
             {"id": 101, "name": "Front Door", "type": "catalina", "status": "online", "thumbnail": "/media/101"},
-            {"id": 102, "name": "Garage", "type": "catalina", "status": "offline", "thumbnail": "/media/102"},
+            {
+                "id": 102,
+                "name": "Garage",
+                "type": "catalina",
+                "status": "offline",
+                "thumbnail": "/media/102",
+                "signals": {"temp": 68},
+            },
         ],
         "owls": [
             {"id": 201, "name": "Garage", "type": "owl", "status": "online", "thumbnail": "https://cdn.example/201.jpg"}
@@ -123,8 +130,11 @@ async def test_blink_status_thumbnails_arm_and_snap_by_name_or_id(tmp_path: Path
     assert status["status_str"] == "Armed"
     assert len(status["cameras"]) == 3
     by_id = {c["id"]: c for c in status["cameras"]}
-    assert by_id["101"]["temperature"] == 22
+    assert by_id["101"]["temperature"] == 22.0
+    assert by_id["102"]["temperature"] == 20.0
     assert by_id["102"]["online"] is False
+    # Mini/chickadee/owl devices without temperature sensors report None instead of 0
+    assert by_id["201"]["temperature"] is None
     # Duplicate "Garage" cameras are disambiguated by device type
     assert by_id["102"]["name"] == "Garage (catalina)"
     assert by_id["201"]["name"] == "Garage (owl)"
