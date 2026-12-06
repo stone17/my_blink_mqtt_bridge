@@ -196,6 +196,9 @@ class BlinkService:
             cam_id = str(dev.get("id", ""))
             name = str(dev.get("name", "Unknown"))
             thumb_url = dev.get("thumbnail")
+            if not thumb_url and cam_id:
+                cam_obj = self._find_camera_object(cam_id)
+                thumb_url = getattr(cam_obj, "thumbnail", None) if cam_obj else None
             if not cam_id or not thumb_url:
                 continue
 
@@ -205,8 +208,9 @@ class BlinkService:
                 async with self.session.get(full_url, headers=headers) as resp:
                     if resp.status == 200:
                         data = await resp.read()
-                        target_path.write_bytes(data)
-                        _LOGGER.debug("Saved thumbnail for %s (%s, %d bytes)", name, target_path, len(data))
+                        if data:
+                            target_path.write_bytes(data)
+                            _LOGGER.debug("Saved thumbnail for %s (%s, %d bytes)", name, target_path, len(data))
                     else:
                         _LOGGER.warning("Thumbnail fetch for %s returned HTTP %s", name, resp.status)
             except Exception as exc:

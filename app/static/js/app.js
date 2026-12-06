@@ -221,7 +221,7 @@ class BlinkBridgeApp {
 
             const header = document.createElement("div");
             header.className = `card-header py-2 d-flex justify-content-between align-items-center ${
-                cam.online ? "bg-white" : "bg-danger text-white"
+                cam.online ? "bg-white" : "bg-secondary text-white"
             }`;
 
             const titleWrap = document.createElement("div");
@@ -258,25 +258,37 @@ class BlinkBridgeApp {
             const previewBox = document.createElement("div");
             previewBox.className = "camera-preview-box rounded mb-2 d-flex align-items-center justify-content-center";
 
+            const img = document.createElement("img");
+            img.src = `/images/${encodeURIComponent(cam.id)}.jpg?t=${this.imageCacheBust}`;
+            img.alt = `${cam.name} snapshot`;
+            img.className = `camera-preview-img rounded${cam.online ? "" : " camera-preview-img-offline"}`;
+
+            const fallbackText = document.createElement("span");
+            fallbackText.className = cam.online
+                ? "text-secondary small d-none"
+                : "camera-offline-subtext small d-none";
+            fallbackText.textContent = "No cached snapshot yet";
+
+            img.addEventListener("error", () => {
+                img.classList.add("d-none");
+                fallbackText.classList.remove("d-none");
+            });
+
+            previewBox.appendChild(img);
+
             if (cam.online) {
-                const img = document.createElement("img");
-                img.src = `/images/${encodeURIComponent(cam.id)}.jpg?t=${this.imageCacheBust}`;
-                img.alt = `${cam.name} snapshot`;
-                img.className = "camera-preview-img rounded";
-                const fallbackText = document.createElement("span");
-                fallbackText.className = "text-secondary small d-none";
-                fallbackText.textContent = "No cached snapshot yet";
-                img.addEventListener("error", () => {
-                    img.classList.add("d-none");
-                    fallbackText.classList.remove("d-none");
-                });
-                previewBox.appendChild(img);
                 previewBox.appendChild(fallbackText);
             } else {
-                const offlineLabel = document.createElement("span");
-                offlineLabel.className = "text-secondary small";
-                offlineLabel.textContent = "Camera Offline";
-                previewBox.appendChild(offlineLabel);
+                const offlineOverlay = document.createElement("div");
+                offlineOverlay.className = "camera-offline-overlay";
+
+                const offlineBadge = document.createElement("span");
+                offlineBadge.className = "camera-offline-badge";
+                offlineBadge.textContent = "OFFLINE";
+
+                offlineOverlay.appendChild(offlineBadge);
+                offlineOverlay.appendChild(fallbackText);
+                previewBox.appendChild(offlineOverlay);
             }
 
             const snapBtn = document.createElement("button");

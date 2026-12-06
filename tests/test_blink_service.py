@@ -134,6 +134,22 @@ async def test_blink_status_thumbnails_arm_and_snap_by_name_or_id(tmp_path: Path
     assert snap_path == "/images/101.jpg"
     cam_obj.snap_picture.assert_awaited_once()
     assert (images_dir / "101.jpg").read_bytes() == b"JPEGDATA"
+    # Offline camera thumbnail is also cached and resolvable
+    assert (images_dir / "102.jpg").read_bytes() == b"JPEGDATA"
+    assert svc.resolve_image_path("102.jpg") == (images_dir / "102.jpg").resolve()
+
+    # Empty or failed thumbnail responses preserve previously cached offline snapshots
+    svc.session.get = MagicMock(return_value=_FakeHttpResponse(200, b""))
+    await svc.download_thumbnails()
+    assert (images_dir / "102.jpg").read_bytes() == b"JPEGDATA"
+    svc.session.get = MagicMock(return_value=_FakeHttpResponse(200, b"JPEGDATA"))
+
+    # Fallback to BlinkCamera.thumbnail when homescreen entry lacks thumbnail
+    cam_obj.thumbnail = "/media/101-fallback"
+    mock_blink.homescreen["cameras"][0].pop("thumbnail")
+    svc.session.get = MagicMock(return_value=_FakeHttpResponse(200, b"FALLBACKJPEG"))
+    await svc.download_thumbnails()
+    assert (images_dir / "101.jpg").read_bytes() == b"FALLBACKJPEG"
 
     # Resolve image by both numeric ID and camera name
     assert svc.resolve_image_path("101.jpg") == (images_dir / "101.jpg").resolve()

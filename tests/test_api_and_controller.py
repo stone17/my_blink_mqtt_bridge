@@ -86,8 +86,14 @@ def test_frontend_assets_and_api_end_to_end(tmp_path: Path):
         assert "/static/js/app.js" in html_resp.text
         assert "secret" not in html_resp.text
 
-        assert client.get("/static/css/styles.css").status_code == 200
-        assert client.get("/static/js/app.js").status_code == 200
+        css_resp = client.get("/static/css/styles.css")
+        assert css_resp.status_code == 200
+        assert ".camera-offline-overlay" in css_resp.text
+        assert ".camera-preview-img-offline" in css_resp.text
+
+        js_resp = client.get("/static/js/app.js")
+        assert js_resp.status_code == 200
+        assert "camera-offline-overlay" in js_resp.text
         assert client.get("/static/js/toast.js").status_code == 200
 
         # Public config hides plaintext passwords
